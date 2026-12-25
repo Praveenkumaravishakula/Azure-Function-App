@@ -1,0 +1,57 @@
+openapi: 3.0.3
+
+info:
+  title: Ognat Azure Employee API
+  version: 1.0.0
+  description: Retrieve sample employee information using an Azure Function.
+
+servers:
+  - url: https://ognat-employee-api-001-a4cahbescje7bbcr.centralindia-01.azurewebsites.net
+
+paths:
+  /api/GetEmployeeInfo:
+    get:
+      operationId: getEmployeeInfo
+      summary: Get employee information
+      description: Retrieve sample employee information using an employee ID.
+      security:
+        - FunctionKey: []
+      parameters:
+        - name: employeeId
+          in: query
+          required: true
+          description: Employee ID, for example EMP007.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Employee information retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  employee:
+                    type: object
+                    properties:
+                      employeeId:
+                        type: string
+                      employeeName:
+                        type: string
+                      department:
+                        type: string
+                      jobTitle:
+                        type: string
+                      employmentStatus:
+                        type: string
+        "400":
+          description: Employee ID is required.
+
+components:
+  securitySchemes:
+    FunctionKey:
+      type: apiKey
+      in: header
+      name: x-functions-key
