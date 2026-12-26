@@ -2,52 +2,201 @@ openapi: 3.0.3
 
 info:
   title: Ognat Azure Employee API
-  version: 1.0.0
-  description: Retrieve sample employee information using an Azure Function.
+  version: 2.0.0
+  description: >
+    Employee management REST API built using Python Azure Functions
+    and Azure SQL Database. Supports retrieving, creating, updating,
+    and deleting employee records.
 
 servers:
   - url: https://ognat-employee-api-001-a4cahbescje7bbcr.centralindia-01.azurewebsites.net
+
+security:
+  - FunctionKey: []
 
 paths:
   /api/GetEmployeeInfo:
     get:
       operationId: getEmployeeInfo
       summary: Get employee information
-      description: Retrieve sample employee information using an employee ID.
-      security:
-        - FunctionKey: []
+      description: >
+        Retrieve an existing employee record from Azure SQL Database
+        using the employee ID.
+
       parameters:
         - name: employeeId
           in: query
           required: true
-          description: Employee ID, for example EMP007.
+          description: Employee ID, for example EMP001.
           schema:
             type: string
+            maxLength: 20
+
       responses:
         "200":
-          description: Employee information retrieved successfully.
+          description: Employee retrieved successfully.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  employee:
-                    type: object
-                    properties:
-                      employeeId:
-                        type: string
-                      employeeName:
-                        type: string
-                      department:
-                        type: string
-                      jobTitle:
-                        type: string
-                      employmentStatus:
-                        type: string
+                $ref: "#/components/schemas/EmployeeResponse"
+
         "400":
           description: Employee ID is required.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "404":
+          description: Employee not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "500":
+          description: Database operation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/CreateEmployee:
+    post:
+      operationId: createEmployee
+      summary: Create a new employee
+      description: >
+        Register a new employee in Azure SQL Database.
+        Employee ID and employee name are required.
+        The employee ID must be unique.
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmployeeRequest"
+
+      responses:
+        "201":
+          description: Employee created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateEmployeeResponse"
+
+        "400":
+          description: Invalid or missing employee information.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "409":
+          description: Employee ID already exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "500":
+          description: Database operation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/UpdateEmployee:
+    patch:
+      operationId: updateEmployee
+      summary: Update employee information
+      description: >
+        Update one permitted employee field using the employee ID,
+        field name, and new value. Supports employeeName, email,
+        department, jobTitle, and employmentStatus.
+        Employee ID cannot be modified.
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeRequest"
+
+      responses:
+        "200":
+          description: Employee updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateEmployeeResponse"
+
+        "400":
+          description: Invalid employee ID, field name, or value.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "404":
+          description: Employee not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "500":
+          description: Database operation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/DeleteEmployee:
+    delete:
+      operationId: deleteEmployee
+      summary: Delete an employee
+      description: >
+        Permanently delete an employee record from Azure SQL Database.
+        The caller must provide the employee ID and confirmDelete=true.
+        The Copilot Studio agent must obtain explicit user confirmation
+        before invoking this operation.
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteEmployeeRequest"
+
+      responses:
+        "200":
+          description: Employee deleted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteEmployeeResponse"
+
+        "400":
+          description: Invalid request or deletion not confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "404":
+          description: Employee not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+        "500":
+          description: Database operation failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   securitySchemes:
@@ -55,3 +204,152 @@ components:
       type: apiKey
       in: header
       name: x-functions-key
+
+  schemas:
+    Employee:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        employeeName:
+          type: string
+        email:
+          type: string
+          nullable: true
+        department:
+          type: string
+          nullable: true
+        jobTitle:
+          type: string
+          nullable: true
+        employmentStatus:
+          type: string
+          nullable: true
+
+    EmployeeResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: Success
+        employee:
+          $ref: "#/components/schemas/Employee"
+
+    CreateEmployeeRequest:
+      type: object
+      required:
+        - employeeId
+        - employeeName
+      properties:
+        employeeId:
+          type: string
+          maxLength: 20
+          example: EMP006
+        employeeName:
+          type: string
+          maxLength: 100
+          example: Test Employee
+        email:
+          type: string
+          maxLength: 150
+          nullable: true
+        department:
+          type: string
+          maxLength: 100
+          nullable: true
+        jobTitle:
+          type: string
+          maxLength: 100
+          nullable: true
+        employmentStatus:
+          type: string
+          maxLength: 30
+          nullable: true
+
+    CreateEmployeeResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: Success
+        message:
+          type: string
+          example: Employee created successfully
+        employeeId:
+          type: string
+          example: EMP006
+
+    UpdateEmployeeRequest:
+      type: object
+      required:
+        - employeeId
+        - fieldName
+        - newValue
+      properties:
+        employeeId:
+          type: string
+          example: EMP006
+        fieldName:
+          type: string
+          enum:
+            - employeeName
+            - email
+            - department
+            - jobTitle
+            - employmentStatus
+          example: department
+        newValue:
+          type: string
+          example: Finance
+
+    UpdateEmployeeResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: Success
+        message:
+          type: string
+          example: Employee updated successfully
+        employeeId:
+          type: string
+        updatedField:
+          type: string
+        newValue:
+          type: string
+
+    DeleteEmployeeRequest:
+      type: object
+      required:
+        - employeeId
+        - confirmDelete
+      properties:
+        employeeId:
+          type: string
+          example: EMP006
+        confirmDelete:
+          type: boolean
+          enum:
+            - true
+          description: Must be true to authorize the deletion request.
+
+    DeleteEmployeeResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: Success
+        message:
+          type: string
+          example: Employee deleted successfully
+        employeeId:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: Failed
+        message:
+          type: string

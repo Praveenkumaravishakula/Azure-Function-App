@@ -141,3 +141,16 @@ __blobstorage__/
 .env
 
 .python_packages
+local.settings.json
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+
+.vscode/
+.devcontainer/
+infra/
+test.http
+testdata.json
+azure.yaml
